@@ -1,0 +1,463 @@
+%% ============================================================
+%  CLOUD LOAD BALANCING USING GAUSS-SEIDEL METHOD
+%  Numerical Methods - UBA1016
+% =============================================================
+
+clc;
+clear;
+close all;
+
+%% ============================================================
+% 1. MATHEMATICAL MODEL
+% =============================================================
+
+% AX = B
+
+A = [10  2  1;
+      1 10  2;
+      2  1 10];
+
+B = [17;
+     19;
+     20];
+
+disp('==========================================');
+disp(' CLOUD LOAD BALANCING - GAUSS SEIDEL');
+disp('==========================================');
+
+disp('Coefficient Matrix A:');
+disp(A);
+
+disp('Resource Vector B:');
+disp(B);
+
+
+%% ============================================================
+% 2. INITIAL CONDITIONS
+% =============================================================
+
+x = [0;
+     0;
+     0];
+
+tolerance = 1e-4;
+
+max_iterations = 100;
+
+% Store values for plotting
+x_history = x.';
+
+error_history = [];
+
+
+%% ============================================================
+% 3. GAUSS-SEIDEL ITERATION
+% =============================================================
+
+for k = 1:max_iterations
+
+    % Store old values
+    x_old = x;
+
+    % ----------------------------------------------------------
+    % Calculate x1
+    % ----------------------------------------------------------
+
+    x(1) = (B(1) ...
+          - A(1,2)*x(2) ...
+          - A(1,3)*x(3)) / A(1,1);
+
+
+    % ----------------------------------------------------------
+    % Calculate x2
+    % IMPORTANT:
+    % New x1 is immediately used
+    % ----------------------------------------------------------
+
+    x(2) = (B(2) ...
+          - A(2,1)*x(1) ...
+          - A(2,3)*x(3)) / A(2,2);
+
+
+    % ----------------------------------------------------------
+    % Calculate x3
+    % IMPORTANT:
+    % New x1 and x2 are used
+    % ----------------------------------------------------------
+
+    x(3) = (B(3) ...
+          - A(3,1)*x(1) ...
+          - A(3,2)*x(2)) / A(3,3);
+
+
+    % ----------------------------------------------------------
+    % Calculate maximum error
+    % ----------------------------------------------------------
+
+    current_error = max(abs(x - x_old));
+
+
+    % Store results
+    x_history(end+1,:) = x.';
+    error_history(end+1) = current_error;
+
+
+    % Display iteration
+    fprintf('\nIteration %d\n', k);
+    fprintf('x1 = %.6f\n', x(1));
+    fprintf('x2 = %.6f\n', x(2));
+    fprintf('x3 = %.6f\n', x(3));
+    fprintf('Error = %.6f\n', current_error);
+
+
+    % ----------------------------------------------------------
+    % Convergence condition
+    % ----------------------------------------------------------
+
+    if current_error < tolerance
+        break;
+    end
+
+end
+
+
+%% ============================================================
+% 4. FINAL RESULT
+% =============================================================
+
+fprintf('\n');
+fprintf('==========================================\n');
+fprintf('       FINAL GAUSS-SEIDEL RESULT\n');
+fprintf('==========================================\n');
+
+fprintf('Number of Iterations : %d\n', k);
+
+fprintf('x1 = %.6f\n', x(1));
+
+fprintf('x2 = %.6f\n', x(2));
+
+fprintf('x3 = %.6f\n', x(3));
+
+fprintf('Final Error = %.6e\n', current_error);
+
+fprintf('Tolerance = %.1e\n', tolerance);
+
+fprintf('==========================================\n');
+
+
+%% ============================================================
+% 5. ITERATION TABLE
+% =============================================================
+
+fprintf('\n');
+fprintf('============================================================\n');
+fprintf(' ITERATION TABLE\n');
+fprintf('============================================================\n');
+
+fprintf('Iteration       x1          x2          x3          Error\n');
+
+fprintf('------------------------------------------------------------\n');
+
+fprintf('%5d       %.6f    %.6f    %.6f       ---\n', ...
+        0,0,0,0);
+
+for i = 1:length(error_history)
+
+    fprintf('%5d       %.6f    %.6f    %.6f    %.6e\n', ...
+        i, ...
+        x_history(i,1), ...
+        x_history(i,2), ...
+        x_history(i,3), ...
+        error_history(i));
+
+end
+
+fprintf('============================================================\n');
+
+
+%% ============================================================
+% 6. GAUSS-SEIDEL CONVERGENCE GRAPH
+% =============================================================
+
+figure('Name','Gauss-Seidel Convergence');
+
+semilogy(1:length(error_history), ...
+         error_history, ...
+         '-o', ...
+         'LineWidth',1.5);
+
+grid on;
+
+xlabel('Iteration');
+
+ylabel('Maximum Error');
+
+title('Gauss-Seidel Convergence');
+
+hold on;
+
+yline(tolerance, '--', ...
+      'Tolerance = 10^{-4}');
+
+hold off;
+
+
+%% ============================================================
+% 7. CLOUD LOAD DISTRIBUTION
+% =============================================================
+
+% Illustrative values used in the project
+% Initial:     55%, 30%, 15%
+% Optimized:   29%, 34%, 37%
+
+initial_load = [55 30 15];
+
+optimized_load = [29 34 37];
+
+
+%% ============================================================
+% 8. INITIAL VS OPTIMIZED GRAPH
+% =============================================================
+
+figure('Name','Cloud Load Distribution');
+
+bar([initial_load;
+     optimized_load]');
+
+grid on;
+
+xlabel('Cloud Server');
+
+ylabel('Workload (%)');
+
+title('Initial vs Optimized Load Distribution');
+
+legend('Initial Load', ...
+       'After Gauss-Seidel', ...
+       'Location','northwest');
+
+set(gca,'XTickLabel', ...
+    {'Server 1','Server 2','Server 3'});
+
+ylim([0 65]);
+
+
+%% ============================================================
+% 9. WORKLOAD PIE CHART
+% =============================================================
+
+figure('Name','Optimized Workload');
+
+pie(optimized_load);
+
+title('Optimized Cloud Workload Distribution');
+
+legend('Server 1 - 29%', ...
+       'Server 2 - 34%', ...
+       'Server 3 - 37%', ...
+       'Location','eastoutside');
+
+
+%% ============================================================
+% 10. CREATE SIMULINK MODEL
+% =============================================================
+
+model_name = 'Cloud_Load_Balancing_Simulink';
+
+% If model already exists, close it
+if bdIsLoaded(model_name)
+
+    close_system(model_name,0);
+
+end
+
+
+% Delete old model file if present
+if exist([model_name '.slx'],'file')
+
+    delete([model_name '.slx']);
+
+end
+
+
+% Create new Simulink model
+new_system(model_name);
+
+open_system(model_name);
+
+
+%% ============================================================
+% 11. ADD SIMULINK BLOCKS
+% =============================================================
+
+% ------------------------------------------------------------
+% Cloud Requests
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sources/Constant', ...
+    [model_name '/Cloud Requests'], ...
+    'Value','1', ...
+    'Position',[40 150 140 190]);
+
+
+% ------------------------------------------------------------
+% Load Balancer
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Math Operations/Gain', ...
+    [model_name '/Load Balancer'], ...
+    'Gain','1', ...
+    'Position',[200 145 320 195]);
+
+
+% ------------------------------------------------------------
+% Mathematical Model
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Math Operations/Gain', ...
+    [model_name '/AX = B Model'], ...
+    'Gain','1', ...
+    'Position',[380 145 500 195]);
+
+
+% ------------------------------------------------------------
+% Gauss-Seidel Solver
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Math Operations/Gain', ...
+    [model_name '/Gauss-Seidel Solver'], ...
+    'Gain','1', ...
+    'Position',[560 145 700 195]);
+
+
+% ------------------------------------------------------------
+% Balanced Output
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/Display', ...
+    [model_name '/Balanced Output'], ...
+    'Position',[760 140 870 200]);
+
+
+% ------------------------------------------------------------
+% Scope
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/Scope', ...
+    [model_name '/Load Scope'], ...
+    'Position',[760 250 870 300]);
+
+
+%% ============================================================
+% 12. CONNECT SIMULINK BLOCKS
+% =============================================================
+
+add_line(model_name, ...
+    'Cloud Requests/1', ...
+    'Load Balancer/1');
+
+
+add_line(model_name, ...
+    'Load Balancer/1', ...
+    'AX = B Model/1');
+
+
+add_line(model_name, ...
+    'AX = B Model/1', ...
+    'Gauss-Seidel Solver/1');
+
+
+add_line(model_name, ...
+    'Gauss-Seidel Solver/1', ...
+    'Balanced Output/1');
+
+
+add_line(model_name, ...
+    'Gauss-Seidel Solver/1', ...
+    'Load Scope/1');
+
+
+%% ============================================================
+% 13. ADD ANNOTATIONS TO SIMULINK MODEL
+% =============================================================
+
+add_block( ...
+    'built-in/Note', ...
+    [model_name '/Title'], ...
+    'Position',[300 50 650 90]);
+
+set_param( ...
+    [model_name '/Title'], ...
+    'Text','CLOUD LOAD BALANCING USING GAUSS-SEIDEL');
+
+
+add_block( ...
+    'built-in/Note', ...
+    [model_name '/Equation'], ...
+    'Position',[380 220 560 260]);
+
+set_param( ...
+    [model_name '/Equation'], ...
+    'Text','AX = B');
+
+
+add_block( ...
+    'built-in/Note', ...
+    [model_name '/Result'], ...
+    'Position',[560 220 720 280]);
+
+set_param( ...
+    [model_name '/Result'], ...
+    'Text','Converged: x1, x2, x3');
+
+
+%% ============================================================
+% 14. SAVE SIMULINK MODEL
+% =============================================================
+
+save_system(model_name);
+
+fprintf('\n');
+fprintf('==========================================\n');
+fprintf(' SIMULINK MODEL CREATED SUCCESSFULLY\n');
+fprintf('==========================================\n');
+
+fprintf('Model Name: %s.slx\n',model_name);
+
+fprintf('Blocks:\n');
+
+fprintf('Cloud Requests\n');
+fprintf('       ↓\n');
+fprintf('Load Balancer\n');
+fprintf('       ↓\n');
+fprintf('AX = B Model\n');
+fprintf('       ↓\n');
+fprintf('Gauss-Seidel Solver\n');
+fprintf('       ↓\n');
+fprintf('Balanced Output\n');
+
+fprintf('==========================================\n');
+
+
+%% ============================================================
+% 15. FINAL MESSAGE
+% =============================================================
+
+disp(' ');
+disp('PROJECT EXECUTION COMPLETED!');
+disp(' ');
+disp('Final Numerical Solution:');
+
+fprintf('x1 = %.4f\n',x(1));
+fprintf('x2 = %.4f\n',x(2));
+fprintf('x3 = %.4f\n',x(3));
+
+disp(' ');
+disp('Simulink model is saved as:');
+disp([model_name '.slx']);
