@@ -1,0 +1,1117 @@
+%% ================================================================
+%  APPLIED MATHEMATICS CAPSTONE PROJECT
+%
+%  DYNAMIC ANALYSIS OF A MASS-SPRING-DAMPER SYSTEM
+%  USING LAPLACE TRANSFORM IN MATLAB
+%
+%  Complete Project:
+%  1. Given Data
+%  2. Differential Equation
+%  3. Laplace Transform
+%  4. Transfer Function
+%  5. Numerical Calculations
+%  6. Physical System Diagram
+%  7. Mathematical Block Diagram
+%  8. Step Response
+%  9. Impulse Response
+% 10. Combined Response
+% 11. Pole-Zero Plot
+% 12. Performance Analysis
+% 13. Comparison Graph
+% 14. Simulink Model
+% 15. Automatic Output Files
+%% ================================================================
+
+clc;
+clear;
+close all;
+
+%% ================================================================
+% 1. SYSTEM PARAMETERS
+%% ================================================================
+
+m = 1;              % Mass (kg)
+c = 2;              % Damping coefficient (N.s/m)
+k = 20;             % Spring constant (N/m)
+
+F = 1;              % Unit step force (N)
+
+T = 10;             % Simulation time (seconds)
+dt = 0.01;          % Sampling time
+
+t = 0:dt:T;
+
+
+%% ================================================================
+% 2. CREATE OUTPUT FOLDER
+%% ================================================================
+
+outputFolder = 'Mass_Spring_Damper_Results';
+
+if ~exist(outputFolder,'dir')
+    mkdir(outputFolder);
+end
+
+
+%% ================================================================
+% 3. TITLE
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf(' DYNAMIC ANALYSIS OF A MASS-SPRING-DAMPER SYSTEM\n');
+fprintf(' USING LAPLACE TRANSFORM IN MATLAB\n');
+fprintf('=============================================================\n');
+
+
+%% ================================================================
+% 4. GIVEN DATA
+%% ================================================================
+
+fprintf('\n');
+fprintf('                    GIVEN DATA\n');
+fprintf('-------------------------------------------------------------\n');
+
+fprintf('Mass                    m = %.2f kg\n',m);
+fprintf('Damping coefficient     c = %.2f N.s/m\n',c);
+fprintf('Spring constant         k = %.2f N/m\n',k);
+fprintf('Input force             F = %.2f N\n',F);
+fprintf('Simulation time           = %.2f seconds\n',T);
+fprintf('Sampling time             = %.2f seconds\n',dt);
+
+
+%% ================================================================
+% 5. DIFFERENTIAL EQUATION
+%
+% m*d2x/dt2 + c*dx/dt + k*x = F(t)
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                  DIFFERENTIAL EQUATION\n');
+fprintf('=============================================================\n');
+
+fprintf('\nGeneral equation:\n');
+
+fprintf('m*x''''(t) + c*x''(t) + k*x(t) = F(t)\n');
+
+fprintf('\nSubstituting the values:\n');
+
+fprintf('1*x''''(t) + 2*x''(t) + 20*x(t) = F(t)\n');
+
+
+%% ================================================================
+% 6. LAPLACE TRANSFORM
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                    LAPLACE TRANSFORM\n');
+fprintf('=============================================================\n');
+
+fprintf('\nWith zero initial conditions:\n');
+
+fprintf('m*s^2*X(s) + c*s*X(s) + k*X(s) = F(s)\n');
+
+fprintf('\nTherefore:\n');
+
+fprintf('X(s)/F(s) = 1/(m*s^2 + c*s + k)\n');
+
+
+%% ================================================================
+% 7. TRANSFER FUNCTION
+%% ================================================================
+
+num = 1;
+den = [m c k];
+
+G = tf(num,den);
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                     TRANSFER FUNCTION\n');
+fprintf('=============================================================\n');
+
+disp(G);
+
+fprintf('\nTransfer Function:\n');
+
+fprintf('             1\n');
+fprintf('G(s) = ---------------------\n');
+fprintf('       s^2 + 2s + 20\n');
+
+
+%% ================================================================
+% 8. NATURAL FREQUENCY
+%
+% wn = sqrt(k/m)
+%% ================================================================
+
+wn = sqrt(k/m);
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                  NATURAL FREQUENCY\n');
+fprintf('=============================================================\n');
+
+fprintf('\nwn = sqrt(k/m)\n');
+
+fprintf('wn = sqrt(20/1)\n');
+
+fprintf('wn = %.4f rad/s\n',wn);
+
+
+%% ================================================================
+% 9. DAMPING RATIO
+%
+% zeta = c/(2*sqrt(m*k))
+%% ================================================================
+
+zeta = c/(2*sqrt(m*k));
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                     DAMPING RATIO\n');
+fprintf('=============================================================\n');
+
+fprintf('\nzeta = c/(2*sqrt(m*k))\n');
+
+fprintf('zeta = 2/(2*sqrt(1*20))\n');
+
+fprintf('zeta = %.4f\n',zeta);
+
+
+%% ================================================================
+% 10. DAMPED NATURAL FREQUENCY
+%
+% wd = wn*sqrt(1-zeta^2)
+%% ================================================================
+
+wd = wn*sqrt(1-zeta^2);
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('              DAMPED NATURAL FREQUENCY\n');
+fprintf('=============================================================\n');
+
+fprintf('\nwd = wn*sqrt(1-zeta^2)\n');
+
+fprintf('wd = %.4f rad/s\n',wd);
+
+
+%% ================================================================
+% 11. SYSTEM CLASSIFICATION
+%% ================================================================
+
+if zeta == 0
+
+    systemType = 'Undamped';
+
+elseif zeta < 1
+
+    systemType = 'Underdamped';
+
+elseif zeta == 1
+
+    systemType = 'Critically Damped';
+
+else
+
+    systemType = 'Overdamped';
+
+end
+
+
+fprintf('\nSystem Type = %s\n',systemType);
+
+
+%% ================================================================
+% 12. POLES
+%% ================================================================
+
+p = pole(G);
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                         POLES\n');
+fprintf('=============================================================\n');
+
+fprintf('\nPole 1 = %.4f %+.4fi\n',real(p(1)),imag(p(1)));
+fprintf('Pole 2 = %.4f %+.4fi\n',real(p(2)),imag(p(2)));
+
+
+%% ================================================================
+% 13. STABILITY
+%% ================================================================
+
+if all(real(p)<0)
+
+    stability = 'STABLE';
+
+else
+
+    stability = 'UNSTABLE';
+
+end
+
+fprintf('\nSystem Stability = %s\n',stability);
+
+
+%% ================================================================
+% 14. STEADY STATE DISPLACEMENT
+%
+% xss = F/k
+%% ================================================================
+
+xss = F/k;
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('               STEADY-STATE DISPLACEMENT\n');
+fprintf('=============================================================\n');
+
+fprintf('\nxss = F/k\n');
+
+fprintf('xss = 1/20\n');
+
+fprintf('xss = %.4f m\n',xss);
+
+
+%% ================================================================
+% 15. THEORETICAL OVERSHOOT
+%
+% Mp = exp((-zeta*pi)/sqrt(1-zeta^2))*100
+%% ================================================================
+
+Mp = exp((-zeta*pi)/sqrt(1-zeta^2))*100;
+
+
+%% ================================================================
+% 16. PEAK TIME
+%
+% tp = pi/wd
+%% ================================================================
+
+tp = pi/wd;
+
+
+%% ================================================================
+% 17. SETTLING TIME
+%
+% 2 percent criterion
+% ts = 4/(zeta*wn)
+%% ================================================================
+
+ts = 4/(zeta*wn);
+
+
+%% ================================================================
+% 18. PEAK VALUE
+%% ================================================================
+
+peakValue = xss*(1 + Mp/100);
+
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('              THEORETICAL PERFORMANCE\n');
+fprintf('=============================================================\n');
+
+fprintf('\nMaximum Overshoot = %.2f %%\n',Mp);
+
+fprintf('Peak Time         = %.4f seconds\n',tp);
+
+fprintf('Settling Time     = %.4f seconds\n',ts);
+
+fprintf('Peak Displacement = %.4f m\n',peakValue);
+
+
+%% ================================================================
+% 19. STEP RESPONSE
+%% ================================================================
+
+[yStep,tStep] = step(G,t);
+
+info = stepinfo(G);
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                 MATLAB STEP RESPONSE\n');
+fprintf('=============================================================\n');
+
+fprintf('\nRise Time        = %.4f seconds\n',info.RiseTime);
+
+fprintf('Settling Time    = %.4f seconds\n',info.SettlingTime);
+
+fprintf('Overshoot        = %.2f %%\n',info.Overshoot);
+
+fprintf('Peak Value       = %.4f m\n',info.Peak);
+
+fprintf('Peak Time        = %.4f seconds\n',info.PeakTime);
+
+
+%% ================================================================
+% 20. IMPULSE RESPONSE
+%% ================================================================
+
+[yImpulse,tImpulse] = impulse(G,t);
+
+
+%% ================================================================
+% 21. FIGURE 1 - STEP RESPONSE
+%% ================================================================
+
+figure('Name','Step Response','NumberTitle','off');
+
+plot(tStep,yStep,'LineWidth',2);
+
+hold on;
+
+yline(xss,'--','Steady State');
+
+grid on;
+box on;
+
+title('Step Response of Mass-Spring-Damper System');
+
+xlabel('Time (s)');
+
+ylabel('Displacement x(t) (m)');
+
+legend('Step Response','Steady-State Value');
+
+xlim([0 T]);
+
+saveas(gcf, ...
+    fullfile(outputFolder,'01_Step_Response.png'));
+
+
+%% ================================================================
+% 22. FIGURE 2 - IMPULSE RESPONSE
+%% ================================================================
+
+figure('Name','Impulse Response','NumberTitle','off');
+
+plot(tImpulse,yImpulse,'LineWidth',2);
+
+grid on;
+box on;
+
+title('Impulse Response of Mass-Spring-Damper System');
+
+xlabel('Time (s)');
+
+ylabel('Displacement x(t) (m)');
+
+xlim([0 T]);
+
+saveas(gcf, ...
+    fullfile(outputFolder,'02_Impulse_Response.png'));
+
+
+%% ================================================================
+% 23. FIGURE 3 - STEP + IMPULSE
+%% ================================================================
+
+figure('Name','Step and Impulse Response','NumberTitle','off');
+
+plot(tStep,yStep,'LineWidth',2);
+
+hold on;
+
+plot(tImpulse,yImpulse,'--','LineWidth',2);
+
+grid on;
+box on;
+
+title('Step and Impulse Responses');
+
+xlabel('Time (s)');
+
+ylabel('System Response');
+
+legend('Step Response','Impulse Response');
+
+xlim([0 T]);
+
+saveas(gcf, ...
+    fullfile(outputFolder,'03_Step_Impulse_Combined.png'));
+
+hold off;
+
+
+%% ================================================================
+% 24. FIGURE 4 - POLE ZERO MAP
+%% ================================================================
+
+figure('Name','Pole Zero Map','NumberTitle','off');
+
+pzmap(G);
+
+grid on;
+box on;
+
+title('Pole-Zero Map of Mass-Spring-Damper System');
+
+saveas(gcf, ...
+    fullfile(outputFolder,'04_Pole_Zero_Map.png'));
+
+
+%% ================================================================
+% 25. FIGURE 5 - PHYSICAL MASS-SPRING-DAMPER DIAGRAM
+%% ================================================================
+
+figure('Name','Physical System','NumberTitle','off');
+
+clf;
+
+axis equal;
+axis off;
+
+xlim([0 12]);
+ylim([0 8]);
+
+hold on;
+
+
+% ------------------------------------------------
+% WALL
+% ------------------------------------------------
+
+plot([1 1],[1.5 6.5], ...
+     'k','LineWidth',5);
+
+for y = 1.5:0.35:6.2
+
+    plot([0.65 1],[y y+0.35], ...
+         'k','LineWidth',1);
+
+end
+
+
+% ------------------------------------------------
+% SPRING
+% ------------------------------------------------
+
+xSpring = linspace(1,5,17);
+
+ySpring = 5 + ...
+    0.35*sin((0:16)*pi);
+
+plot(xSpring,ySpring, ...
+     'k','LineWidth',2);
+
+
+% ------------------------------------------------
+% DAMPER
+% ------------------------------------------------
+
+plot([1 2],[2.8 2.8], ...
+     'k','LineWidth',2);
+
+plot([2 2],[2.3 3.3], ...
+     'k','LineWidth',3);
+
+plot([2 4.8],[2.8 2.8], ...
+     'k','LineWidth',2);
+
+plot([3.3 3.3],[2.3 3.3], ...
+     'k','LineWidth',2);
+
+
+% ------------------------------------------------
+% MASS
+% ------------------------------------------------
+
+rectangle( ...
+    'Position',[5 2.2 2.2 3.8], ...
+    'EdgeColor','k', ...
+    'LineWidth',2);
+
+text(6.1,4.7,'MASS', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',14, ...
+    'FontWeight','bold');
+
+text(6.1,4.0,'m = 1 kg', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',11);
+
+
+% ------------------------------------------------
+% FORCE ARROW
+% ------------------------------------------------
+
+quiver(7.5,4,2.2,0,0, ...
+    'k','LineWidth',2, ...
+    'MaxHeadSize',0.5);
+
+text(8.6,4.6,'F(t) = 1 N', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',12, ...
+    'FontWeight','bold');
+
+
+% ------------------------------------------------
+% LABELS
+% ------------------------------------------------
+
+text(3,6.2,'SPRING', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',12, ...
+    'FontWeight','bold');
+
+text(3,1.8,'DAMPER', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',12, ...
+    'FontWeight','bold');
+
+text(3,6.8,'k = 20 N/m', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',11);
+
+text(3,1.2,'c = 2 N.s/m', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',11);
+
+
+title('Mass-Spring-Damper Physical Model', ...
+    'FontSize',16, ...
+    'FontWeight','bold');
+
+hold off;
+
+saveas(gcf, ...
+    fullfile(outputFolder,'05_Physical_System_Diagram.png'));
+
+
+%% ================================================================
+% 26. FIGURE 6 - MATHEMATICAL BLOCK DIAGRAM
+%% ================================================================
+
+figure('Name','Mathematical Block Diagram', ...
+       'NumberTitle','off');
+
+clf;
+
+axis off;
+
+xlim([0 13]);
+ylim([0 8]);
+
+hold on;
+
+
+% ------------------------------------------------
+% INPUT BLOCK
+% ------------------------------------------------
+
+rectangle( ...
+    'Position',[0.8 3 2 1.2], ...
+    'LineWidth',2);
+
+text(1.8,3.6,'F(t)', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',15, ...
+    'FontWeight','bold');
+
+
+% ------------------------------------------------
+% DIFFERENTIAL EQUATION BLOCK
+% ------------------------------------------------
+
+rectangle( ...
+    'Position',[4 2.5 4 2.2], ...
+    'LineWidth',2);
+
+text(6,4.0, ...
+    'm x'''' + c x'' + kx = F(t)', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',13, ...
+    'FontWeight','bold');
+
+text(6,3.2, ...
+    'x'''' + 2x'' + 20x = F(t)', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',12);
+
+
+% ------------------------------------------------
+% TRANSFER FUNCTION BLOCK
+% ------------------------------------------------
+
+rectangle( ...
+    'Position',[9.2 2.5 2.8 2.2], ...
+    'LineWidth',2);
+
+text(10.6,4.1,'G(s)', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',14, ...
+    'FontWeight','bold');
+
+text(10.6,3.5,'1', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',14);
+
+text(10.6,2.9,'s^2 + 2s + 20', ...
+    'HorizontalAlignment','center', ...
+    'FontSize',11);
+
+
+% ------------------------------------------------
+% ARROWS
+% ------------------------------------------------
+
+quiver(2.8,3.6,1,0,0, ...
+    'k','LineWidth',2, ...
+    'MaxHeadSize',0.5);
+
+quiver(8,3.6,1,0,0, ...
+    'k','LineWidth',2, ...
+    'MaxHeadSize',0.5);
+
+
+title('Mathematical Model Using Laplace Transform', ...
+    'FontSize',16, ...
+    'FontWeight','bold');
+
+hold off;
+
+saveas(gcf, ...
+    fullfile(outputFolder,'06_Mathematical_Block_Diagram.png'));
+
+
+%% ================================================================
+% 27. FIGURE 7 - PERFORMANCE PARAMETERS
+%% ================================================================
+
+figure('Name','Performance Parameters', ...
+       'NumberTitle','off');
+
+performance = [Mp,tp,ts,xss];
+
+bar(performance);
+
+grid on;
+box on;
+
+title('Mass-Spring-Damper Performance Parameters');
+
+ylabel('Value');
+
+xticklabels({ ...
+    'Overshoot (%)', ...
+    'Peak Time (s)', ...
+    'Settling Time (s)', ...
+    'Steady State (m)'});
+
+saveas(gcf, ...
+    fullfile(outputFolder,'07_Performance_Parameters.png'));
+
+
+%% ================================================================
+% 28. FIGURE 8 - NUMERICAL RESPONSE
+%% ================================================================
+
+sampleTime = [0 1 2 3 4 5 6 7 8 9 10];
+
+sampleResponse = interp1( ...
+    tStep, ...
+    yStep, ...
+    sampleTime);
+
+
+figure('Name','Numerical Response','NumberTitle','off');
+
+plot(tStep,yStep,'LineWidth',2);
+
+hold on;
+
+plot(sampleTime,sampleResponse, ...
+     'o','MarkerSize',6);
+
+grid on;
+box on;
+
+title('Numerical Step Response');
+
+xlabel('Time (s)');
+
+ylabel('Displacement (m)');
+
+legend('Response','Sample Values');
+
+xlim([0 T]);
+
+saveas(gcf, ...
+    fullfile(outputFolder,'08_Numerical_Response.png'));
+
+hold off;
+
+
+%% ================================================================
+% 29. NUMERICAL CALCULATION TABLE
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                  NUMERICAL CALCULATION\n');
+fprintf('=============================================================\n');
+
+fprintf('\n');
+
+fprintf('STEP 1 - Natural Frequency\n');
+
+fprintf('wn = sqrt(k/m)\n');
+
+fprintf('   = sqrt(20/1)\n');
+
+fprintf('   = %.4f rad/s\n',wn);
+
+
+fprintf('\nSTEP 2 - Damping Ratio\n');
+
+fprintf('zeta = c/(2*sqrt(m*k))\n');
+
+fprintf('     = 2/(2*sqrt(1*20))\n');
+
+fprintf('     = %.4f\n',zeta);
+
+
+fprintf('\nSTEP 3 - Damped Natural Frequency\n');
+
+fprintf('wd = wn*sqrt(1-zeta^2)\n');
+
+fprintf('   = %.4f rad/s\n',wd);
+
+
+fprintf('\nSTEP 4 - Steady-State Displacement\n');
+
+fprintf('xss = F/k\n');
+
+fprintf('    = 1/20\n');
+
+fprintf('    = %.4f m\n',xss);
+
+
+fprintf('\nSTEP 5 - Maximum Overshoot\n');
+
+fprintf('Mp = exp((-zeta*pi)/sqrt(1-zeta^2))*100\n');
+
+fprintf('   = %.2f %%\n',Mp);
+
+
+fprintf('\nSTEP 6 - Peak Time\n');
+
+fprintf('tp = pi/wd\n');
+
+fprintf('   = %.4f seconds\n',tp);
+
+
+fprintf('\nSTEP 7 - Settling Time\n');
+
+fprintf('ts = 4/(zeta*wn)\n');
+
+fprintf('   = %.4f seconds\n',ts);
+
+
+%% ================================================================
+% 30. RESPONSE TABLE
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('               STEP RESPONSE VALUES\n');
+fprintf('=============================================================\n');
+
+fprintf('\n');
+
+fprintf(' Time (s)       Displacement (m)\n');
+fprintf('---------------------------------\n');
+
+for i = 1:length(sampleTime)
+
+    fprintf('%7.2f          %12.6f\n', ...
+        sampleTime(i), ...
+        sampleResponse(i));
+
+end
+
+
+%% ================================================================
+% 31. FINAL RESULT
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                     FINAL RESULT\n');
+fprintf('=============================================================\n');
+
+fprintf('\nTransfer Function:\n');
+
+fprintf('G(s) = 1/(s^2 + 2s + 20)\n');
+
+fprintf('\nNatural Frequency = %.4f rad/s\n',wn);
+
+fprintf('Damping Ratio     = %.4f\n',zeta);
+
+fprintf('Damped Frequency  = %.4f rad/s\n',wd);
+
+fprintf('System Type       = %s\n',systemType);
+
+fprintf('System Stability  = %s\n',stability);
+
+fprintf('Steady State      = %.4f m\n',xss);
+
+fprintf('Maximum Overshoot = %.2f %%\n',Mp);
+
+fprintf('Peak Time         = %.4f s\n',tp);
+
+fprintf('Settling Time     = %.4f s\n',ts);
+
+fprintf('Peak Displacement = %.4f m\n',peakValue);
+
+
+%% ================================================================
+% 32. SAVE NUMERICAL RESULTS TO TEXT FILE
+%% ================================================================
+
+resultFile = fullfile(outputFolder,'Numerical_Results.txt');
+
+fid = fopen(resultFile,'w');
+
+fprintf(fid,'DYNAMIC ANALYSIS OF A MASS-SPRING-DAMPER SYSTEM\n');
+fprintf(fid,'USING LAPLACE TRANSFORM IN MATLAB\n\n');
+
+fprintf(fid,'GIVEN DATA\n');
+fprintf(fid,'Mass = %.2f kg\n',m);
+fprintf(fid,'Damping coefficient = %.2f N.s/m\n',c);
+fprintf(fid,'Spring constant = %.2f N/m\n',k);
+fprintf(fid,'Input Force = %.2f N\n',F);
+fprintf(fid,'Simulation Time = %.2f s\n',T);
+fprintf(fid,'Sampling Time = %.2f s\n\n',dt);
+
+fprintf(fid,'TRANSFER FUNCTION\n');
+fprintf(fid,'G(s) = 1/(s^2 + 2s + 20)\n\n');
+
+fprintf(fid,'CALCULATED PARAMETERS\n');
+fprintf(fid,'Natural Frequency = %.4f rad/s\n',wn);
+fprintf(fid,'Damping Ratio = %.4f\n',zeta);
+fprintf(fid,'Damped Frequency = %.4f rad/s\n',wd);
+fprintf(fid,'System Type = %s\n',systemType);
+fprintf(fid,'System Stability = %s\n',stability);
+fprintf(fid,'Steady State = %.4f m\n',xss);
+fprintf(fid,'Maximum Overshoot = %.2f %%\n',Mp);
+fprintf(fid,'Peak Time = %.4f s\n',tp);
+fprintf(fid,'Settling Time = %.4f s\n',ts);
+fprintf(fid,'Peak Displacement = %.4f m\n',peakValue);
+
+fclose(fid);
+
+
+%% ================================================================
+% 33. CREATE SIMULINK MODEL
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('                  SIMULINK MODEL\n');
+fprintf('=============================================================\n');
+
+model = 'Mass_Spring_Damper_Simulink';
+
+
+% Close model if already open
+
+if bdIsLoaded(model)
+
+    close_system(model,0);
+
+end
+
+
+% Delete old model file
+
+if exist([model '.slx'],'file')
+
+    delete([model '.slx']);
+
+end
+
+
+% Create new model
+
+new_system(model);
+
+open_system(model);
+
+
+%% ---------------------------------------------------------------
+% STEP INPUT
+%% ---------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sources/Step', ...
+    [model '/Unit Step Force'], ...
+    'Position',[40 130 100 160]);
+
+set_param( ...
+    [model '/Unit Step Force'], ...
+    'Time','0', ...
+    'Before','0', ...
+    'After','1');
+
+
+%% ---------------------------------------------------------------
+% TRANSFER FUNCTION
+%% ---------------------------------------------------------------
+
+add_block( ...
+    'simulink/Continuous/Transfer Fcn', ...
+    [model '/Mass Spring Damper'], ...
+    'Position',[200 110 360 180]);
+
+set_param( ...
+    [model '/Mass Spring Damper'], ...
+    'Numerator','[1]', ...
+    'Denominator','[m c k]');
+
+
+%% ---------------------------------------------------------------
+% SCOPE
+%% ---------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/Scope', ...
+    [model '/Scope'], ...
+    'Position',[460 110 520 170]);
+
+
+%% ---------------------------------------------------------------
+% DISPLAY
+%% ---------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/Display', ...
+    [model '/Displacement Display'], ...
+    'Position',[570 110 660 150]);
+
+
+%% ---------------------------------------------------------------
+% TO WORKSPACE
+%% ---------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/To Workspace', ...
+    [model '/Output To Workspace'], ...
+    'Position',[570 190 700 230]);
+
+set_param( ...
+    [model '/Output To Workspace'], ...
+    'VariableName','simout', ...
+    'SaveFormat','Structure With Time');
+
+
+%% ---------------------------------------------------------------
+% CONNECTIONS
+%% ---------------------------------------------------------------
+
+add_line( ...
+    model, ...
+    'Unit Step Force/1', ...
+    'Mass Spring Damper/1');
+
+
+add_line( ...
+    model, ...
+    'Mass Spring Damper/1', ...
+    'Scope/1');
+
+
+add_line( ...
+    model, ...
+    'Mass Spring Damper/1', ...
+    'Displacement Display/1');
+
+
+add_line( ...
+    model, ...
+    'Mass Spring Damper/1', ...
+    'Output To Workspace/1');
+
+
+%% ---------------------------------------------------------------
+% SIMULATION SETTINGS
+%% ---------------------------------------------------------------
+
+set_param( ...
+    model, ...
+    'StopTime','10');
+
+
+set_param( ...
+    model, ...
+    'Solver','ode45');
+
+
+%% ---------------------------------------------------------------
+% SAVE SIMULINK MODEL
+%% ---------------------------------------------------------------
+
+save_system(model);
+
+fprintf('\nSimulink model created:\n');
+
+fprintf('%s.slx\n',model);
+
+
+%% ================================================================
+% 34. RUN SIMULINK MODEL
+%% ================================================================
+
+fprintf('\nRunning Simulink simulation...\n');
+
+try
+
+    sim(model);
+
+    fprintf('Simulink simulation completed successfully.\n');
+
+catch
+
+    fprintf('Simulink model created, but automatic simulation could not run.\n');
+
+end
+
+
+%% ================================================================
+% 35. FINAL MESSAGE
+%% ================================================================
+
+fprintf('\n');
+fprintf('=============================================================\n');
+fprintf('              PROJECT COMPLETED SUCCESSFULLY\n');
+fprintf('=============================================================\n');
+
+fprintf('\nGenerated figures:\n');
+
+fprintf('01 - Step Response\n');
+fprintf('02 - Impulse Response\n');
+fprintf('03 - Step + Impulse Response\n');
+fprintf('04 - Pole-Zero Map\n');
+fprintf('05 - Physical System Diagram\n');
+fprintf('06 - Mathematical Block Diagram\n');
+fprintf('07 - Performance Parameters\n');
+fprintf('08 - Numerical Response\n');
+
+fprintf('\nGenerated files are stored in:\n');
+
+fprintf('%s\n',outputFolder);
+
+fprintf('\nSimulink file:\n');
+
+fprintf('%s.slx\n',model);
+
+fprintf('\n=============================================================\n');
+fprintf('                       END\n');
+fprintf('=============================================================\n');
