@@ -1,0 +1,1659 @@
+
+%% ============================================================
+%  CLOUD LOAD BALANCING USING GAUSS-SEIDEL METHOD
+%  Numerical Methods - UBA1016
+%
+%  ADVANCED PARAMETERIZED IMPLEMENTATION
+%
+%  NOTE:
+%  Original mathematical parameters, load parameters,
+%  Simulink blocks, positions, connections and annotations
+%  are preserved.
+%% ============================================================
+
+clc;
+clearvars;
+close all;
+
+%% ============================================================
+% 0. PROJECT INFORMATION
+% ============================================================
+
+project_name = 'Cloud Load Balancing using Gauss-Seidel';
+course_name  = 'Numerical Methods - UBA1016';
+
+fprintf('\n');
+fprintf('============================================================\n');
+fprintf('        CLOUD LOAD BALANCING USING GAUSS-SEIDEL\n');
+fprintf('============================================================\n');
+fprintf('Course : %s\n',course_name);
+fprintf('============================================================\n');
+
+
+%% ============================================================
+% 1. MATHEMATICAL MODEL
+% ============================================================
+
+% AX = B
+
+% ------------------------------------------------------------
+% ORIGINAL PARAMETERS - DO NOT CHANGE
+% ------------------------------------------------------------
+
+A = [10  2  1;
+      1 10  2;
+      2  1 10];
+
+B = [17;
+     19;
+     20];
+
+
+fprintf('\n');
+fprintf('================ MATHEMATICAL MODEL ========================\n');
+
+disp('Coefficient Matrix A:');
+disp(A);
+
+disp('Resource Vector B:');
+disp(B);
+
+
+%% ============================================================
+% 2. ORIGINAL INITIAL CONDITIONS
+% ============================================================
+
+% ORIGINAL INITIAL CONDITION - DO NOT CHANGE
+
+x = [0;
+     0;
+     0];
+
+
+% ORIGINAL SOLVER PARAMETERS - DO NOT CHANGE
+
+tolerance = 1e-4;
+
+max_iterations = 100;
+
+
+%% ============================================================
+% 3. ADVANCED ADDITIONAL PARAMETERS
+% ============================================================
+
+% ------------------------------------------------------------
+% Numerical accuracy
+% ------------------------------------------------------------
+
+relative_tolerance = 1e-5;
+
+residual_tolerance = 1e-4;
+
+zero_threshold = eps;
+
+display_digits = 10;
+
+comparison_digits = 8;
+
+
+% ------------------------------------------------------------
+% Matrix diagnostics
+% ------------------------------------------------------------
+
+condition_warning_limit = 1e3;
+
+diagonal_dominance_required = true;
+
+
+% ------------------------------------------------------------
+% Solver diagnostics
+% ------------------------------------------------------------
+
+enable_diagnostics = true;
+
+enable_verification = true;
+
+enable_timing = true;
+
+monitor_convergence_ratio = true;
+
+
+% ------------------------------------------------------------
+% Graph control
+% ------------------------------------------------------------
+
+show_convergence_plot = true;
+
+show_residual_plot = true;
+
+show_solution_plot = true;
+
+show_load_plot = true;
+
+show_pie_chart = true;
+
+show_statistics_plot = true;
+
+
+%% ============================================================
+% 4. SYSTEM DIMENSIONS
+% ============================================================
+
+n = size(A,1);
+
+m = size(A,2);
+
+matrix_order = [n m];
+
+
+%% ============================================================
+% 5. INPUT VALIDATION
+% ============================================================
+
+fprintf('\n');
+fprintf('================ INPUT VALIDATION ==========================\n');
+
+if size(A,1) ~= size(A,2)
+
+    error('Coefficient matrix A must be square.');
+
+end
+
+
+if length(B) ~= size(A,1)
+
+    error('Dimension mismatch between A and B.');
+
+end
+
+
+if length(x) ~= size(A,1)
+
+    error('Initial vector x has incorrect dimension.');
+
+end
+
+
+if any(abs(diag(A)) < zero_threshold)
+
+    error('Zero diagonal element detected. Gauss-Seidel cannot proceed.');
+
+end
+
+
+fprintf('Matrix Dimension Check    : PASSED\n');
+
+fprintf('Vector Dimension Check    : PASSED\n');
+
+fprintf('Diagonal Element Check    : PASSED\n');
+
+
+%% ============================================================
+% 6. ADVANCED MATRIX ANALYSIS
+% ============================================================
+
+matrix_rank = rank(A);
+
+matrix_determinant = det(A);
+
+matrix_norm_inf = norm(A,inf);
+
+matrix_norm_1 = norm(A,1);
+
+matrix_norm_2 = norm(A,2);
+
+vector_norm_inf = norm(B,inf);
+
+vector_norm_2 = norm(B,2);
+
+condition_number = cond(A);
+
+
+%% ============================================================
+% 7. EXACT SOLUTION FOR VERIFICATION
+% ============================================================
+
+% IMPORTANT:
+% This direct solution is NOT used by Gauss-Seidel.
+% It is used only for independent verification.
+
+x_exact = A \ B;
+
+
+%% ============================================================
+% 8. SYSTEM PARAMETER REPORT
+% ============================================================
+
+fprintf('\n');
+fprintf('================ SYSTEM PARAMETERS ========================\n');
+
+fprintf('Matrix Size               : %d x %d\n',n,m);
+
+fprintf('Matrix Rank               : %d\n',matrix_rank);
+
+fprintf('Determinant               : %.6f\n',matrix_determinant);
+
+fprintf('Infinity Norm of A        : %.6f\n',matrix_norm_inf);
+
+fprintf('1-Norm of A               : %.6f\n',matrix_norm_1);
+
+fprintf('2-Norm of A               : %.6f\n',matrix_norm_2);
+
+fprintf('Infinity Norm of B        : %.6f\n',vector_norm_inf);
+
+fprintf('2-Norm of B               : %.6f\n',vector_norm_2);
+
+fprintf('Condition Number          : %.6f\n',condition_number);
+
+fprintf('\n');
+
+fprintf('Original Tolerance        : %.1e\n',tolerance);
+
+fprintf('Maximum Iterations        : %d\n',max_iterations);
+
+fprintf('Relative Tolerance        : %.1e\n',relative_tolerance);
+
+fprintf('Residual Tolerance        : %.1e\n',residual_tolerance);
+
+
+%% ============================================================
+% 9. DIAGONAL DOMINANCE ANALYSIS
+% ============================================================
+
+fprintf('\n');
+fprintf('================ STABILITY ANALYSIS ========================\n');
+
+diagonal_dominant = true;
+
+dominance_margin = zeros(n,1);
+
+diagonal_values = zeros(n,1);
+
+off_diagonal_values = zeros(n,1);
+
+
+for i = 1:n
+
+    diagonal_values(i) = abs(A(i,i));
+
+    off_diagonal_values(i) = ...
+        sum(abs(A(i,:))) - diagonal_values(i);
+
+    dominance_margin(i) = ...
+        diagonal_values(i) - off_diagonal_values(i);
+
+
+    fprintf('\nRow %d\n',i);
+
+    fprintf('|A(%d,%d)|              = %.6f\n', ...
+        i,i,diagonal_values(i));
+
+    fprintf('Off-Diagonal Sum       = %.6f\n', ...
+        off_diagonal_values(i));
+
+    fprintf('Dominance Margin       = %.6f\n', ...
+        dominance_margin(i));
+
+
+    if diagonal_values(i) <= off_diagonal_values(i)
+
+        diagonal_dominant = false;
+
+    end
+
+end
+
+
+if diagonal_dominant
+
+    fprintf('\nDiagonal Dominance      : VERIFIED\n');
+
+    fprintf('Convergence Suitability : HIGH\n');
+
+else
+
+    fprintf('\nDiagonal Dominance      : NOT VERIFIED\n');
+
+    fprintf('Convergence Suitability : REQUIRES MONITORING\n');
+
+end
+
+
+if condition_number < condition_warning_limit
+
+    fprintf('Conditioning Status     : ACCEPTABLE\n');
+
+else
+
+    fprintf('Conditioning Status     : WARNING\n');
+
+end
+
+
+%% ============================================================
+% 10. GAUSS-SEIDEL INITIALIZATION
+% ============================================================
+
+% ORIGINAL INITIAL VALUES - PRESERVED
+
+x = [0;
+     0;
+     0];
+
+
+% ------------------------------------------------------------
+% History arrays
+% ------------------------------------------------------------
+
+x_history = zeros(max_iterations+1,n);
+
+x_history(1,:) = x.';
+
+
+error_history = zeros(max_iterations,1);
+
+relative_error_history = zeros(max_iterations,1);
+
+residual_history = zeros(max_iterations,1);
+
+convergence_ratio_history = zeros(max_iterations,1);
+
+residual_vector_history = zeros(max_iterations,n);
+
+
+% ------------------------------------------------------------
+% Solver status
+% ------------------------------------------------------------
+
+converged = false;
+
+current_error = inf;
+
+relative_error = inf;
+
+residual = inf;
+
+previous_error = NaN;
+
+
+%% ============================================================
+% 11. START PERFORMANCE TIMER
+% ============================================================
+
+if enable_timing
+
+    solver_start_time = tic;
+
+end
+
+
+%% ============================================================
+% 12. GAUSS-SEIDEL ITERATION
+% ============================================================
+
+fprintf('\n');
+fprintf('============================================================\n');
+fprintf('                 GAUSS-SEIDEL ITERATION\n');
+fprintf('============================================================\n');
+
+
+for k = 1:max_iterations
+
+
+    % --------------------------------------------------------
+    % Store old values
+    % --------------------------------------------------------
+
+    x_old = x;
+
+
+    % --------------------------------------------------------
+    % Calculate x1
+    % --------------------------------------------------------
+
+    x(1) = (B(1) ...
+          - A(1,2)*x(2) ...
+          - A(1,3)*x(3)) / A(1,1);
+
+
+    % --------------------------------------------------------
+    % Calculate x2
+    %
+    % New x1 is immediately used
+    % --------------------------------------------------------
+
+    x(2) = (B(2) ...
+          - A(2,1)*x(1) ...
+          - A(2,3)*x(3)) / A(2,2);
+
+
+    % --------------------------------------------------------
+    % Calculate x3
+    %
+    % New x1 and x2 are immediately used
+    % --------------------------------------------------------
+
+    x(3) = (B(3) ...
+          - A(3,1)*x(1) ...
+          - A(3,2)*x(2)) / A(3,3);
+
+
+    % --------------------------------------------------------
+    % Maximum Absolute Error
+    % --------------------------------------------------------
+
+    current_error = max(abs(x - x_old));
+
+
+    % --------------------------------------------------------
+    % Relative Error
+    % --------------------------------------------------------
+
+    relative_error = ...
+        current_error / ...
+        max(norm(x,inf),zero_threshold);
+
+
+    % --------------------------------------------------------
+    % Residual Vector
+    %
+    % r = B - AX
+    % --------------------------------------------------------
+
+    residual_vector = B - A*x;
+
+
+    % --------------------------------------------------------
+    % Residual Infinity Norm
+    % --------------------------------------------------------
+
+    residual = norm(residual_vector,inf);
+
+
+    % --------------------------------------------------------
+    % Convergence Ratio
+    % --------------------------------------------------------
+
+    if k == 1
+
+        convergence_ratio = NaN;
+
+    else
+
+        convergence_ratio = ...
+            current_error / ...
+            max(previous_error,zero_threshold);
+
+    end
+
+
+    % --------------------------------------------------------
+    % Store history
+    % --------------------------------------------------------
+
+    x_history(k+1,:) = x.';
+
+    error_history(k) = current_error;
+
+    relative_error_history(k) = relative_error;
+
+    residual_history(k) = residual;
+
+    convergence_ratio_history(k) = convergence_ratio;
+
+    residual_vector_history(k,:) = residual_vector.';
+
+
+    previous_error = current_error;
+
+
+    % --------------------------------------------------------
+    % Display iteration
+    % --------------------------------------------------------
+
+    if enable_diagnostics
+
+        fprintf('\nIteration %3d\n',k);
+
+        fprintf('x1                  = %.*f\n', ...
+            display_digits,x(1));
+
+        fprintf('x2                  = %.*f\n', ...
+            display_digits,x(2));
+
+        fprintf('x3                  = %.*f\n', ...
+            display_digits,x(3));
+
+        fprintf('Absolute Error       = %.6e\n', ...
+            current_error);
+
+        fprintf('Relative Error       = %.6e\n', ...
+            relative_error);
+
+        fprintf('Residual             = %.6e\n', ...
+            residual);
+
+
+        if monitor_convergence_ratio && k > 1
+
+            fprintf('Convergence Ratio    = %.6f\n', ...
+                convergence_ratio);
+
+        end
+
+    end
+
+
+    % --------------------------------------------------------
+    % Advanced convergence condition
+    %
+    % Original tolerance is retained.
+    % Additional relative-error and residual conditions
+    % provide stronger verification.
+    % --------------------------------------------------------
+
+    if current_error < tolerance && ...
+       relative_error < relative_tolerance && ...
+       residual < residual_tolerance
+
+        converged = true;
+
+        fprintf('\n');
+        fprintf('>>> ALL CONVERGENCE CRITERIA SATISFIED <<<\n');
+
+        break;
+
+    end
+
+end
+
+
+%% ============================================================
+% 13. TRIM HISTORY ARRAYS
+% ============================================================
+
+x_history = x_history(1:k+1,:);
+
+error_history = error_history(1:k);
+
+relative_error_history = ...
+    relative_error_history(1:k);
+
+residual_history = ...
+    residual_history(1:k);
+
+convergence_ratio_history = ...
+    convergence_ratio_history(1:k);
+
+residual_vector_history = ...
+    residual_vector_history(1:k,:);
+
+
+%% ============================================================
+% 14. EXECUTION TIME
+% ============================================================
+
+if enable_timing
+
+    solver_execution_time = ...
+        toc(solver_start_time);
+
+else
+
+    solver_execution_time = NaN;
+
+end
+
+
+%% ============================================================
+% 15. EXACT SOLUTION VERIFICATION
+% ============================================================
+
+if enable_verification
+
+    solution_difference = ...
+        abs(x - x_exact);
+
+
+    maximum_solution_difference = ...
+        max(solution_difference);
+
+
+    relative_solution_difference = ...
+        maximum_solution_difference / ...
+        max(norm(x_exact,inf),zero_threshold);
+
+else
+
+    solution_difference = NaN(n,1);
+
+    maximum_solution_difference = NaN;
+
+    relative_solution_difference = NaN;
+
+end
+
+
+%% ============================================================
+% 16. FINAL RESIDUAL ANALYSIS
+% ============================================================
+
+final_residual_vector = B - A*x;
+
+final_residual = ...
+    norm(final_residual_vector,inf);
+
+
+relative_residual = ...
+    final_residual / ...
+    max(norm(B,inf),zero_threshold);
+
+
+%% ============================================================
+% 17. FINAL NUMERICAL RESULT
+% ============================================================
+
+fprintf('\n');
+fprintf('============================================================\n');
+fprintf('              FINAL GAUSS-SEIDEL RESULT\n');
+fprintf('============================================================\n');
+
+
+fprintf('Number of Iterations     : %d\n',k);
+
+
+fprintf('\nGAUSS-SEIDEL SOLUTION\n');
+
+fprintf('x1 = %.*f\n', ...
+    display_digits,x(1));
+
+fprintf('x2 = %.*f\n', ...
+    display_digits,x(2));
+
+fprintf('x3 = %.*f\n', ...
+    display_digits,x(3));
+
+
+fprintf('\nEXACT DIRECT SOLUTION\n');
+
+fprintf('x1 = %.*f\n', ...
+    comparison_digits,x_exact(1));
+
+fprintf('x2 = %.*f\n', ...
+    comparison_digits,x_exact(2));
+
+fprintf('x3 = %.*f\n', ...
+    comparison_digits,x_exact(3));
+
+
+fprintf('\nACCURACY VERIFICATION\n');
+
+fprintf('|x1 - Exact| = %.6e\n', ...
+    solution_difference(1));
+
+fprintf('|x2 - Exact| = %.6e\n', ...
+    solution_difference(2));
+
+fprintf('|x3 - Exact| = %.6e\n', ...
+    solution_difference(3));
+
+
+fprintf('\nSOLVER ACCURACY\n');
+
+fprintf('Final Absolute Error     : %.6e\n', ...
+    current_error);
+
+fprintf('Final Relative Error     : %.6e\n', ...
+    relative_error);
+
+fprintf('Final Residual           : %.6e\n', ...
+    final_residual);
+
+fprintf('Relative Residual        : %.6e\n', ...
+    relative_residual);
+
+fprintf('Solution Difference      : %.6e\n', ...
+    maximum_solution_difference);
+
+fprintf('Relative Solution Diff.  : %.6e\n', ...
+    relative_solution_difference);
+
+fprintf('Execution Time            : %.6f seconds\n', ...
+    solver_execution_time);
+
+
+if converged
+
+    fprintf('\nConvergence Status       : CONVERGED\n');
+
+else
+
+    fprintf('\nConvergence Status       : MAXIMUM ITERATIONS REACHED\n');
+
+end
+
+
+fprintf('============================================================\n');
+
+
+%% ============================================================
+% 18. ITERATION TABLE
+% ============================================================
+
+fprintf('\n');
+fprintf('==========================================================================\n');
+fprintf('                         ITERATION TABLE\n');
+fprintf('==========================================================================\n');
+
+fprintf(['Iteration       x1            x2            x3' ...
+         '          Error          Residual\n']);
+
+fprintf('--------------------------------------------------------------------------\n');
+
+
+fprintf('%5d       %.8f    %.8f    %.8f       ---          ---\n', ...
+    0,0,0,0);
+
+
+for i = 1:k
+
+    fprintf('%5d       %.8f    %.8f    %.8f    %.3e    %.3e\n', ...
+        i, ...
+        x_history(i+1,1), ...
+        x_history(i+1,2), ...
+        x_history(i+1,3), ...
+        error_history(i), ...
+        residual_history(i));
+
+end
+
+
+fprintf('==========================================================================\n');
+
+
+%% ============================================================
+% 19. CLOUD LOAD DISTRIBUTION
+% ============================================================
+
+% ------------------------------------------------------------
+% ORIGINAL PROJECT VALUES - DO NOT CHANGE
+% ------------------------------------------------------------
+
+% Initial:     55%, 30%, 15%
+% Optimized:   29%, 34%, 37%
+
+initial_load = [55 30 15];
+
+optimized_load = [29 34 37];
+
+
+%% ============================================================
+% 20. ADDITIONAL LOAD PARAMETERS
+% ============================================================
+
+total_initial_load = ...
+    sum(initial_load);
+
+total_optimized_load = ...
+    sum(optimized_load);
+
+
+initial_average_load = ...
+    mean(initial_load);
+
+optimized_average_load = ...
+    mean(optimized_load);
+
+
+initial_max_load = ...
+    max(initial_load);
+
+optimized_max_load = ...
+    max(optimized_load);
+
+
+initial_min_load = ...
+    min(initial_load);
+
+optimized_min_load = ...
+    min(optimized_load);
+
+
+initial_range = ...
+    initial_max_load - initial_min_load;
+
+optimized_range = ...
+    optimized_max_load - optimized_min_load;
+
+
+initial_std = ...
+    std(initial_load);
+
+optimized_std = ...
+    std(optimized_load);
+
+
+initial_variance = ...
+    var(initial_load);
+
+optimized_variance = ...
+    var(optimized_load);
+
+
+load_range_improvement = ...
+    ((initial_range - optimized_range) / ...
+    initial_range) * 100;
+
+
+load_std_improvement = ...
+    ((initial_std - optimized_std) / ...
+    initial_std) * 100;
+
+
+%% ============================================================
+% 21. CLOUD LOAD ANALYSIS
+% ============================================================
+
+fprintf('\n');
+fprintf('============================================================\n');
+fprintf('              CLOUD LOAD BALANCING ANALYSIS\n');
+fprintf('============================================================\n');
+
+
+fprintf('\nINITIAL LOAD DISTRIBUTION\n');
+
+fprintf('Server 1                 : %d %%\n', ...
+    initial_load(1));
+
+fprintf('Server 2                 : %d %%\n', ...
+    initial_load(2));
+
+fprintf('Server 3                 : %d %%\n', ...
+    initial_load(3));
+
+
+fprintf('\nOPTIMIZED LOAD DISTRIBUTION\n');
+
+fprintf('Server 1                 : %d %%\n', ...
+    optimized_load(1));
+
+fprintf('Server 2                 : %d %%\n', ...
+    optimized_load(2));
+
+fprintf('Server 3                 : %d %%\n', ...
+    optimized_load(3));
+
+
+fprintf('\nLOAD STATISTICS\n');
+
+fprintf('Total Initial Load       : %.2f %%\n', ...
+    total_initial_load);
+
+fprintf('Total Optimized Load     : %.2f %%\n', ...
+    total_optimized_load);
+
+fprintf('Initial Average          : %.2f %%\n', ...
+    initial_average_load);
+
+fprintf('Optimized Average        : %.2f %%\n', ...
+    optimized_average_load);
+
+fprintf('Initial Maximum          : %.2f %%\n', ...
+    initial_max_load);
+
+fprintf('Optimized Maximum        : %.2f %%\n', ...
+    optimized_max_load);
+
+fprintf('Initial Minimum          : %.2f %%\n', ...
+    initial_min_load);
+
+fprintf('Optimized Minimum        : %.2f %%\n', ...
+    optimized_min_load);
+
+fprintf('Initial Range            : %.2f %%\n', ...
+    initial_range);
+
+fprintf('Optimized Range          : %.2f %%\n', ...
+    optimized_range);
+
+fprintf('Initial Std. Deviation   : %.6f\n', ...
+    initial_std);
+
+fprintf('Optimized Std. Deviation : %.6f\n', ...
+    optimized_std);
+
+fprintf('Initial Variance         : %.6f\n', ...
+    initial_variance);
+
+fprintf('Optimized Variance       : %.6f\n', ...
+    optimized_variance);
+
+fprintf('Range Improvement        : %.2f %%\n', ...
+    load_range_improvement);
+
+fprintf('Std. Dev. Improvement    : %.2f %%\n', ...
+    load_std_improvement);
+
+fprintf('============================================================\n');
+
+
+%% ============================================================
+% 22. GAUSS-SEIDEL CONVERGENCE GRAPH
+% ============================================================
+
+if show_convergence_plot
+
+    figure( ...
+        'Name','Gauss-Seidel Convergence', ...
+        'NumberTitle','off');
+
+
+    semilogy( ...
+        1:k, ...
+        error_history, ...
+        '-o', ...
+        'LineWidth',1.5);
+
+
+    grid on;
+
+
+    xlabel('Iteration');
+
+    ylabel('Maximum Error');
+
+    title('Gauss-Seidel Convergence');
+
+
+    hold on;
+
+
+    yline( ...
+        tolerance, ...
+        '--', ...
+        'Tolerance = 10^{-4}');
+
+
+    hold off;
+
+end
+
+
+%% ============================================================
+% 23. RESIDUAL CONVERGENCE GRAPH
+% ============================================================
+
+if show_residual_plot
+
+    figure( ...
+        'Name','Residual Convergence', ...
+        'NumberTitle','off');
+
+
+    semilogy( ...
+        1:k, ...
+        residual_history, ...
+        '-s', ...
+        'LineWidth',1.5);
+
+
+    grid on;
+
+
+    xlabel('Iteration');
+
+    ylabel('Residual ||B - AX||_{\infty}');
+
+    title('Residual Convergence');
+
+end
+
+
+%% ============================================================
+% 24. SOLUTION VARIABLE CONVERGENCE
+% ============================================================
+
+if show_solution_plot
+
+    figure( ...
+        'Name','Solution Variable Convergence', ...
+        'NumberTitle','off');
+
+
+    plot( ...
+        0:k, ...
+        x_history(:,1), ...
+        '-o', ...
+        'LineWidth',1.5);
+
+
+    hold on;
+
+
+    plot( ...
+        0:k, ...
+        x_history(:,2), ...
+        '-s', ...
+        'LineWidth',1.5);
+
+
+    plot( ...
+        0:k, ...
+        x_history(:,3), ...
+        '-^', ...
+        'LineWidth',1.5);
+
+
+    grid on;
+
+
+    xlabel('Iteration');
+
+    ylabel('Solution Value');
+
+    title('Gauss-Seidel Solution Variable Convergence');
+
+
+    legend( ...
+        'x_1', ...
+        'x_2', ...
+        'x_3', ...
+        'Location','best');
+
+
+    hold off;
+
+end
+
+
+%% ============================================================
+% 25. INITIAL VS OPTIMIZED GRAPH
+% ============================================================
+
+if show_load_plot
+
+    figure( ...
+        'Name','Cloud Load Distribution', ...
+        'NumberTitle','off');
+
+
+    bar( ...
+        [initial_load;
+         optimized_load]');
+
+
+    grid on;
+
+
+    xlabel('Cloud Server');
+
+    ylabel('Workload (%)');
+
+    title('Initial vs Optimized Load Distribution');
+
+
+    legend( ...
+        'Initial Load', ...
+        'After Gauss-Seidel', ...
+        'Location','northwest');
+
+
+    set( ...
+        gca, ...
+        'XTickLabel', ...
+        {'Server 1','Server 2','Server 3'});
+
+
+    ylim([0 65]);
+
+end
+
+
+%% ============================================================
+% 26. WORKLOAD PIE CHART
+% ============================================================
+
+if show_pie_chart
+
+    figure( ...
+        'Name','Optimized Workload', ...
+        'NumberTitle','off');
+
+
+    pie(optimized_load);
+
+
+    title('Optimized Cloud Workload Distribution');
+
+
+    legend( ...
+        'Server 1 - 29%', ...
+        'Server 2 - 34%', ...
+        'Server 3 - 37%', ...
+        'Location','eastoutside');
+
+end
+
+
+%% ============================================================
+% 27. LOAD STATISTICS COMPARISON
+% ============================================================
+
+if show_statistics_plot
+
+    statistics_matrix = [ ...
+        initial_average_load  optimized_average_load;
+        initial_max_load      optimized_max_load;
+        initial_min_load      optimized_min_load;
+        initial_std           optimized_std];
+
+
+    figure( ...
+        'Name','Load Statistics Comparison', ...
+        'NumberTitle','off');
+
+
+    bar(statistics_matrix);
+
+
+    grid on;
+
+
+    xlabel('Load Parameter');
+
+    ylabel('Value');
+
+    title('Initial vs Optimized Load Statistics');
+
+
+    legend( ...
+        'Initial', ...
+        'Optimized', ...
+        'Location','best');
+
+
+    set( ...
+        gca, ...
+        'XTickLabel', ...
+        {'Average','Maximum','Minimum','Std. Deviation'});
+
+end
+
+
+%% ============================================================
+% 28. SIMULINK MODEL CREATION
+%     ORIGINAL DIAGRAM - NO CHANGES
+% ============================================================
+
+model_name = 'Cloud_Load_Balancing_Simulink';
+
+
+%% ============================================================
+% 28.1 SAFE SIMULINK MODEL HANDLING
+% ============================================================
+
+% ------------------------------------------------------------
+% Check whether the model is already loaded
+% ------------------------------------------------------------
+
+if bdIsLoaded(model_name)
+
+    close_system(model_name,0);
+
+end
+
+
+% ------------------------------------------------------------
+% Remove an existing model file safely
+% ------------------------------------------------------------
+
+model_file = fullfile(pwd,[model_name '.slx']);
+
+if exist(model_file,'file') == 2
+
+    delete(model_file);
+
+end
+
+
+% ------------------------------------------------------------
+% Verify that the previous file is gone
+% ------------------------------------------------------------
+
+if exist(model_file,'file') == 2
+
+    error( ...
+        'Unable to remove the previous Simulink model file.');
+
+end
+
+
+%% ============================================================
+% 28.2 CREATE NEW SIMULINK MODEL
+% ============================================================
+
+new_system(model_name);
+
+open_system(model_name);
+
+
+%% ============================================================
+% 29. ORIGINAL SIMULINK PARAMETERS
+%     VALUES PRESERVED EXACTLY
+% ============================================================
+
+cloud_request_value = 1;
+
+load_balancer_gain = 1;
+
+mathematical_model_gain = 1;
+
+gauss_seidel_gain = 1;
+
+
+%% ============================================================
+% 30. ADD SIMULINK BLOCKS
+%     SAME BLOCKS / SAME POSITIONS
+% ============================================================
+
+
+% ------------------------------------------------------------
+% Cloud Requests
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sources/Constant', ...
+    [model_name '/Cloud Requests'], ...
+    'Value','1', ...
+    'Position',[40 150 140 190]);
+
+
+% ------------------------------------------------------------
+% Load Balancer
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Math Operations/Gain', ...
+    [model_name '/Load Balancer'], ...
+    'Gain','1', ...
+    'Position',[200 145 320 195]);
+
+
+% ------------------------------------------------------------
+% Mathematical Model
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Math Operations/Gain', ...
+    [model_name '/AX = B Model'], ...
+    'Gain','1', ...
+    'Position',[380 145 500 195]);
+
+
+% ------------------------------------------------------------
+% Gauss-Seidel Solver
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Math Operations/Gain', ...
+    [model_name '/Gauss-Seidel Solver'], ...
+    'Gain','1', ...
+    'Position',[560 145 700 195]);
+
+
+% ------------------------------------------------------------
+% Balanced Output
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/Display', ...
+    [model_name '/Balanced Output'], ...
+    'Position',[760 140 870 200]);
+
+
+% ------------------------------------------------------------
+% Scope
+% ------------------------------------------------------------
+
+add_block( ...
+    'simulink/Sinks/Scope', ...
+    [model_name '/Load Scope'], ...
+    'Position',[760 250 870 300]);
+
+
+%% ============================================================
+% 31. ORIGINAL SIMULINK CONNECTIONS
+%     NO CHANGES
+% ============================================================
+
+
+add_line( ...
+    model_name, ...
+    'Cloud Requests/1', ...
+    'Load Balancer/1');
+
+
+add_line( ...
+    model_name, ...
+    'Load Balancer/1', ...
+    'AX = B Model/1');
+
+
+add_line( ...
+    model_name, ...
+    'AX = B Model/1', ...
+    'Gauss-Seidel Solver/1');
+
+
+add_line( ...
+    model_name, ...
+    'Gauss-Seidel Solver/1', ...
+    'Balanced Output/1');
+
+
+add_line( ...
+    model_name, ...
+    'Gauss-Seidel Solver/1', ...
+    'Load Scope/1');
+
+
+%% ============================================================
+% 32. ORIGINAL SIMULINK ANNOTATIONS
+%     NO CHANGES
+% ============================================================
+
+
+add_block( ...
+    'built-in/Note', ...
+    [model_name '/Title'], ...
+    'Position',[300 50 650 90]);
+
+
+set_param( ...
+    [model_name '/Title'], ...
+    'Text','CLOUD LOAD BALANCING USING GAUSS-SEIDEL');
+
+
+add_block( ...
+    'built-in/Note', ...
+    [model_name '/Equation'], ...
+    'Position',[380 220 560 260]);
+
+
+set_param( ...
+    [model_name '/Equation'], ...
+    'Text','AX = B');
+
+
+add_block( ...
+    'built-in/Note', ...
+    [model_name '/Result'], ...
+    'Position',[560 220 720 280]);
+
+
+set_param( ...
+    [model_name '/Result'], ...
+    'Text','Converged: x1, x2, x3');
+
+
+%% ============================================================
+% 33. SAVE SIMULINK MODEL
+% ============================================================
+
+save_system( ...
+    model_name, ...
+    model_file);
+
+
+%% ============================================================
+% 34. VERIFY SIMULINK FILE
+% ============================================================
+
+if exist(model_file,'file') == 2
+
+    simulink_file_status = true;
+
+else
+
+    simulink_file_status = false;
+
+end
+
+
+%% ============================================================
+% 35. ADVANCED FINAL REPORT
+% ============================================================
+
+fprintf('\n');
+fprintf('============================================================\n');
+fprintf('                 ADVANCED FINAL REPORT\n');
+fprintf('============================================================\n');
+
+
+fprintf('\nPROJECT INFORMATION\n');
+
+fprintf('Project                  : %s\n', ...
+    project_name);
+
+fprintf('Course                   : %s\n', ...
+    course_name);
+
+
+fprintf('\nNUMERICAL SOLUTION\n');
+
+fprintf('x1                       = %.10f\n',x(1));
+
+fprintf('x2                       = %.10f\n',x(2));
+
+fprintf('x3                       = %.10f\n',x(3));
+
+
+fprintf('\nSOLVER PERFORMANCE\n');
+
+fprintf('Iterations               = %d / %d\n', ...
+    k,max_iterations);
+
+fprintf('Absolute Error           = %.6e\n', ...
+    current_error);
+
+fprintf('Relative Error           = %.6e\n', ...
+    relative_error);
+
+fprintf('Final Residual           = %.6e\n', ...
+    final_residual);
+
+fprintf('Relative Residual        = %.6e\n', ...
+    relative_residual);
+
+fprintf('Solution Difference      = %.6e\n', ...
+    maximum_solution_difference);
+
+fprintf('Execution Time           = %.6f seconds\n', ...
+    solver_execution_time);
+
+
+fprintf('\nMATRIX ANALYSIS\n');
+
+fprintf('Matrix Rank              = %d\n', ...
+    matrix_rank);
+
+fprintf('Determinant              = %.6f\n', ...
+    matrix_determinant);
+
+fprintf('Condition Number         = %.6f\n', ...
+    condition_number);
+
+
+if diagonal_dominant
+
+    fprintf('Diagonal Dominance       = VERIFIED\n');
+
+else
+
+    fprintf('Diagonal Dominance       = NOT VERIFIED\n');
+
+end
+
+
+fprintf('\nCLOUD LOAD ANALYSIS\n');
+
+fprintf('Initial Load             = [%d %d %d] %%\n', ...
+    initial_load);
+
+fprintf('Optimized Load           = [%d %d %d] %%\n', ...
+    optimized_load);
+
+fprintf('Initial Range            = %.2f %%\n', ...
+    initial_range);
+
+fprintf('Optimized Range          = %.2f %%\n', ...
+    optimized_range);
+
+fprintf('Range Improvement        = %.2f %%\n', ...
+    load_range_improvement);
+
+fprintf('Std. Dev. Improvement    = %.2f %%\n', ...
+    load_std_improvement);
+
+
+fprintf('\nSIMULINK MODEL\n');
+
+fprintf('Model Name               : %s.slx\n', ...
+    model_name);
+
+fprintf('Model Path               : %s\n', ...
+    model_file);
+
+
+if simulink_file_status
+
+    fprintf('File Verification        : SUCCESS\n');
+
+else
+
+    fprintf('File Verification        : FAILED\n');
+
+end
+
+
+fprintf('\nBlock Flow:\n');
+
+fprintf('Cloud Requests\n');
+
+fprintf('       |\n');
+
+fprintf('       v\n');
+
+fprintf('Load Balancer\n');
+
+fprintf('       |\n');
+
+fprintf('       v\n');
+
+fprintf('AX = B Model\n');
+
+fprintf('       |\n');
+
+fprintf('       v\n');
+
+fprintf('Gauss-Seidel Solver\n');
+
+fprintf('       |\n');
+
+fprintf('       v\n');
+
+fprintf('Balanced Output\n');
+
+
+fprintf('\nADDITIONAL ANALYSIS\n');
+
+fprintf('1. Matrix Norm Analysis\n');
+
+fprintf('2. Matrix Rank Verification\n');
+
+fprintf('3. Determinant Analysis\n');
+
+fprintf('4. Condition Number Analysis\n');
+
+fprintf('5. Diagonal Dominance Analysis\n');
+
+fprintf('6. Absolute Error Analysis\n');
+
+fprintf('7. Relative Error Analysis\n');
+
+fprintf('8. Residual Analysis\n');
+
+fprintf('9. Convergence Ratio Analysis\n');
+
+fprintf('10. Exact Solution Verification\n');
+
+fprintf('11. Load Distribution Analysis\n');
+
+fprintf('12. Statistical Load Analysis\n');
+
+fprintf('13. Execution Time Analysis\n');
+
+fprintf('14. Multiple Convergence Graphs\n');
+
+fprintf('15. Input Validation\n');
+
+fprintf('16. Solver Stability Monitoring\n');
+
+fprintf('17. Numerical Accuracy Verification\n');
+
+
+fprintf('\n');
+fprintf('============================================================\n');
+
+
+if converged
+
+    fprintf('PROJECT STATUS : SUCCESSFULLY CONVERGED\n');
+
+else
+
+    fprintf('PROJECT STATUS : MAXIMUM ITERATION LIMIT REACHED\n');
+
+end
+
+
+fprintf('============================================================\n');
+
+
+%% ============================================================
+% 36. FINAL MESSAGE
+% ============================================================
+
+disp(' ');
+
+disp('PROJECT EXECUTION COMPLETED!');
+
+disp(' ');
+
+disp('Final Numerical Solution:');
+
+fprintf('x1 = %.4f\n',x(1));
+
+fprintf('x2 = %.4f\n',x(2));
+
+fprintf('x3 = %.4f\n',x(3));
+
+disp(' ');
+
+fprintf('Final Error = %.6e\n', ...
+    current_error);
+
+fprintf('Final Residual = %.6e\n', ...
+    final_residual);
+
+disp(' ');
+
+disp('Simulink model is saved as:');
+
+disp(model_file);
+
+fprintf('\n');
+
+fprintf('============================================================\n');
+fprintf('              END OF PROGRAM\n');
+fprintf('============================================================\n');
